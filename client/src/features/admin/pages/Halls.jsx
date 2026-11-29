@@ -1,192 +1,273 @@
-import React, { useState } from 'react'
-import { Helmet } from 'react-helmet-async'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { adminHallsApi } from '../api'
-import Card from '../../../components/ui/Card'
-import Button from '../../../components/ui/Button'
-import Skeleton from '../../../components/ui/Skeleton'
-import Modal from '../../../components/ui/Modal'
-import Input from '../../../components/ui/Input'
-import Alert from '../../../components/ui/Alert'
+import React, { useState } from "react";
+import { Helmet } from "react-helmet-async";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { adminHallsApi, adminUploadsApi } from "../api";
+import Card from "../../../components/ui/Card";
+import Button from "../../../components/ui/Button";
+import Skeleton from "../../../components/ui/Skeleton";
+import Modal from "../../../components/ui/Modal";
+import Input from "../../../components/ui/Input";
+import Alert from "../../../components/ui/Alert";
 
 const AdminHalls = () => {
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false)
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false)
-  const [editingHall, setEditingHall] = useState(null)
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingHall, setEditingHall] = useState(null);
   const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    type: '',
-    capacity: '',
-    priceFullDay: '',
-    priceMorning: '',
-    priceEvening: '',
-    amenities: '',
+    name: "",
+    description: "",
+    type: "Katha Hall",
+    capacity: "",
+    totalUnits: "1",
+    priceFullDay: "",
+    priceMorning: "",
+    priceEvening: "",
+    amenities: "",
     isActive: true,
-  })
-  const [formError, setFormError] = useState('')
+  });
+  const [formError, setFormError] = useState("");
+  const [uploadedImages, setUploadedImages] = useState([]);
+  const [isUploading, setIsUploading] = useState(false);
 
-  const queryClient = useQueryClient()
+  const queryClient = useQueryClient();
 
   const { data: hallsData, isLoading } = useQuery({
-    queryKey: ['adminHalls'],
+    queryKey: ["adminHalls"],
     queryFn: () => adminHallsApi.getAll(),
-  })
+  });
 
   const deleteHallMutation = useMutation({
     mutationFn: (id) => adminHallsApi.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries(['adminHalls'])
+      queryClient.invalidateQueries(["adminHalls"]);
     },
     onError: (error) => {
-      alert(error.message || 'Failed to delete hall')
+      alert(error.message || "Failed to delete hall");
     },
-  })
+  });
 
   const createHallMutation = useMutation({
     mutationFn: (data) => adminHallsApi.create(data),
     onSuccess: () => {
-      queryClient.invalidateQueries(['adminHalls'])
-      setIsAddModalOpen(false)
+      queryClient.invalidateQueries(["adminHalls"]);
+      setIsAddModalOpen(false);
       setFormData({
-        name: '',
-        description: '',
-        type: '',
-        capacity: '',
-        priceFullDay: '',
-        priceMorning: '',
-        priceEvening: '',
-        amenities: '',
+        name: "",
+        description: "",
+        type: "Katha Hall",
+        capacity: "",
+        totalUnits: "1",
+        priceFullDay: "",
+        priceMorning: "",
+        priceEvening: "",
+        amenities: "",
         isActive: true,
-      })
-      setFormError('')
+      });
+      setUploadedImages([]);
+      setFormError("");
     },
     onError: (error) => {
-      setFormError(error.message || 'Failed to create hall')
+      setFormError(error.message || "Failed to create hall");
     },
-  })
+  });
 
   const updateHallMutation = useMutation({
     mutationFn: ({ id, data }) => adminHallsApi.update(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries(['adminHalls'])
-      setIsEditModalOpen(false)
-      setEditingHall(null)
+      queryClient.invalidateQueries(["adminHalls"]);
+      setIsEditModalOpen(false);
+      setEditingHall(null);
       setFormData({
-        name: '',
-        description: '',
-        type: '',
-        capacity: '',
-        priceFullDay: '',
-        priceMorning: '',
-        priceEvening: '',
-        amenities: '',
+        name: "",
+        description: "",
+        type: "Katha Hall",
+        capacity: "",
+        totalUnits: "1",
+        priceFullDay: "",
+        priceMorning: "",
+        priceEvening: "",
+        amenities: "",
         isActive: true,
-      })
-      setFormError('')
+      });
+      setUploadedImages([]);
+      setFormError("");
     },
     onError: (error) => {
-      setFormError(error.message || 'Failed to update hall')
+      setFormError(error.message || "Failed to update hall");
     },
-  })
+  });
 
   const handleInputChange = (e) => {
-    const { name, value, type } = e.target
+    const { name, value, type } = e.target;
     setFormData({
       ...formData,
-      [name]: type === 'checkbox' ? e.target.checked : value,
-    })
-  }
+      [name]: type === "checkbox" ? e.target.checked : value,
+    });
+  };
+
+  const handleImageUpload = async (e) => {
+    const files = Array.from(e.target.files || []);
+    if (files.some((file) => file.size > 5 * 1024 * 1024)) {
+      setFormError("Each image must be less than 5MB");
+      e.target.value = "";
+      return;
+    }
+
+    setIsUploading(true);
+    setFormError("");
+    try {
+      const newImages = [];
+      for (const file of files) {
+        const uploadData = new FormData();
+        uploadData.append("image", file);
+        uploadData.append("folder", "halls");
+        const result = await adminUploadsApi.uploadImageFormData(uploadData);
+        if (!result?.data?.publicId || !result?.data?.url) {
+          throw new Error("Invalid image upload response");
+        }
+        newImages.push({
+          publicId: result.data.publicId,
+          url: result.data.url,
+        });
+      }
+      setUploadedImages((current) => [...current, ...newImages]);
+    } catch (error) {
+      setFormError(error.message || "Failed to upload hall image");
+    } finally {
+      setIsUploading(false);
+      e.target.value = "";
+    }
+  };
+
+  const handleRemoveImage = (publicId) => {
+    setUploadedImages((current) =>
+      current.filter((image) => image.publicId !== publicId),
+    );
+  };
 
   const handleEdit = (hall) => {
-    setEditingHall(hall)
+    setEditingHall(hall);
     setFormData({
       name: hall.name,
       description: hall.description,
-      type: hall.type,
+      type: "Katha Hall",
       capacity: hall.capacity,
+      totalUnits: hall.totalUnits || 1,
       priceFullDay: hall.priceFullDay,
       priceMorning: hall.priceMorning,
       priceEvening: hall.priceEvening,
-      amenities: hall.amenities.join(', '),
+      amenities: hall.amenities.join(", "),
       isActive: hall.isActive,
-    })
-    setIsEditModalOpen(true)
-    setFormError('')
-  }
+    });
+    setUploadedImages(hall.images || []);
+    setIsEditModalOpen(true);
+    setFormError("");
+  };
 
   const handleSubmit = (e) => {
-    e.preventDefault()
-    setFormError('')
+    e.preventDefault();
+    setFormError("");
 
     // Validate required fields
-    if (!formData.name || !formData.description || !formData.type || 
-        !formData.capacity || !formData.priceFullDay) {
-      setFormError('Please fill in all required fields')
-      return
+    if (
+      !formData.name ||
+      !formData.description ||
+      !formData.type ||
+      !formData.capacity ||
+      !formData.totalUnits ||
+      !formData.priceFullDay ||
+      !formData.priceMorning ||
+      !formData.priceEvening
+    ) {
+      setFormError("Please fill in all required fields");
+      return;
+    }
+    if (uploadedImages.length === 0) {
+      setFormError("Please upload at least one hall image");
+      return;
     }
 
     // Convert amenities string to array
     const amenitiesArray = formData.amenities
-      .split(',')
-      .map(a => a.trim())
-      .filter(a => a.length > 0)
+      .split(",")
+      .map((a) => a.trim())
+      .filter((a) => a.length > 0);
 
     // Convert numeric fields
     const dataToSubmit = {
       ...formData,
       capacity: parseInt(formData.capacity),
+      totalUnits: parseInt(formData.totalUnits),
       priceFullDay: parseFloat(formData.priceFullDay),
-      priceMorning: formData.priceMorning ? parseFloat(formData.priceMorning) : undefined,
-      priceEvening: formData.priceEvening ? parseFloat(formData.priceEvening) : undefined,
+      priceMorning: parseFloat(formData.priceMorning),
+      priceEvening: parseFloat(formData.priceEvening),
       amenities: amenitiesArray,
-    }
+      images: uploadedImages,
+    };
 
-    createHallMutation.mutate(dataToSubmit)
-  }
+    createHallMutation.mutate(dataToSubmit);
+  };
 
   const handleUpdate = (e) => {
-    e.preventDefault()
-    setFormError('')
+    e.preventDefault();
+    setFormError("");
 
     // Validate required fields
-    if (!formData.name || !formData.description || !formData.type || 
-        !formData.capacity || !formData.priceFullDay) {
-      setFormError('Please fill in all required fields')
-      return
+    if (
+      !formData.name ||
+      !formData.description ||
+      !formData.type ||
+      !formData.capacity ||
+      !formData.totalUnits ||
+      !formData.priceFullDay ||
+      !formData.priceMorning ||
+      !formData.priceEvening
+    ) {
+      setFormError("Please fill in all required fields");
+      return;
+    }
+    if (uploadedImages.length === 0) {
+      setFormError("Please upload at least one hall image");
+      return;
     }
 
     // Convert amenities string to array
     const amenitiesArray = formData.amenities
-      .split(',')
-      .map(a => a.trim())
-      .filter(a => a.length > 0)
+      .split(",")
+      .map((a) => a.trim())
+      .filter((a) => a.length > 0);
 
     // Convert numeric fields
     const dataToSubmit = {
       ...formData,
       capacity: parseInt(formData.capacity),
+      totalUnits: parseInt(formData.totalUnits),
       priceFullDay: parseFloat(formData.priceFullDay),
-      priceMorning: formData.priceMorning ? parseFloat(formData.priceMorning) : undefined,
-      priceEvening: formData.priceEvening ? parseFloat(formData.priceEvening) : undefined,
+      priceMorning: parseFloat(formData.priceMorning),
+      priceEvening: parseFloat(formData.priceEvening),
       amenities: amenitiesArray,
-    }
+      images: uploadedImages,
+    };
 
     updateHallMutation.mutate({
       id: editingHall._id,
-      data: dataToSubmit
-    })
-  }
+      data: dataToSubmit,
+    });
+  };
 
   return (
     <>
       <Helmet>
-        <title>Admin Mandaps - Maa Katyaini Dham</title>
+        <title>Admin Katha Halls - Maa Katyaini Dham</title>
       </Helmet>
       <div className="p-8">
         <div className="flex items-center justify-between mb-8">
-          <h1 className="font-display text-3xl font-bold text-text">Mandap Management</h1>
-          <Button onClick={() => setIsAddModalOpen(true)}>Add Mandap</Button>
+          <h1 className="font-display text-3xl font-bold text-text">
+            Katha Hall Management
+          </h1>
+          <Button onClick={() => setIsAddModalOpen(true)}>
+            Add Katha Hall
+          </Button>
         </div>
 
         {isLoading ? (
@@ -206,44 +287,70 @@ const AdminHalls = () => {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left py-3 px-4 text-sm font-medium text-text">Name</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-text">Type</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-text">Capacity</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-text">Price</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-text">Status</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-text">Actions</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-text">
+                        Name
+                      </th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-text">
+                        Type
+                      </th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-text">
+                        Capacity
+                      </th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-text">
+                        Price
+                      </th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-text">
+                        Status
+                      </th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-text">
+                        Actions
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {hallsData?.data?.halls?.map((hall) => (
                       <tr key={hall._id} className="border-b border-border">
-                        <td className="py-3 px-4 text-sm text-text">{hall.name}</td>
-                        <td className="py-3 px-4 text-sm text-text">{hall.type}</td>
-                        <td className="py-3 px-4 text-sm text-text">{hall.capacity}</td>
-                        <td className="py-3 px-4 text-sm text-text">₹{hall.priceFullDay}</td>
                         <td className="py-3 px-4 text-sm text-text">
-                          {hall.isActive ? 'Active' : 'Inactive'}
+                          {hall.name}
+                        </td>
+                        <td className="py-3 px-4 text-sm text-text">
+                          {hall.type}
+                        </td>
+                        <td className="py-3 px-4 text-sm text-text">
+                          {hall.capacity}
+                        </td>
+                        <td className="py-3 px-4 text-sm text-text">
+                          ₹{hall.priceFullDay}
+                        </td>
+                        <td className="py-3 px-4 text-sm text-text">
+                          {hall.isActive ? "Active" : "Inactive"}
                         </td>
                         <td className="py-3 px-4">
                           <div className="flex gap-2">
-                            <Button 
-                              size="sm" 
+                            <Button
+                              size="sm"
                               variant="secondary"
                               onClick={() => handleEdit(hall)}
                             >
                               Edit
                             </Button>
-                            <Button 
-                              size="sm" 
+                            <Button
+                              size="sm"
                               variant="danger"
                               onClick={() => {
-                                if (window.confirm('Are you sure you want to delete this mandap?')) {
-                                  deleteHallMutation.mutate(hall._id)
+                                if (
+                                  window.confirm(
+                                    "Are you sure you want to delete this Katha Hall?",
+                                  )
+                                ) {
+                                  deleteHallMutation.mutate(hall._id);
                                 }
                               }}
                               disabled={deleteHallMutation.isPending}
                             >
-                              {deleteHallMutation.isPending ? 'Deleting...' : 'Delete'}
+                              {deleteHallMutation.isPending
+                                ? "Deleting..."
+                                : "Delete"}
                             </Button>
                           </div>
                         </td>
@@ -261,16 +368,14 @@ const AdminHalls = () => {
       <Modal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
-        title="Add New Mandap"
+        title="Add New Katha Hall"
         size="lg"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          {formError && (
-            <Alert variant="danger">{formError}</Alert>
-          )}
+          {formError && <Alert variant="danger">{formError}</Alert>}
 
           <Input
-            label="Mandap Name"
+            label="Katha Hall Name"
             name="name"
             value={formData.name}
             onChange={handleInputChange}
@@ -288,26 +393,21 @@ const AdminHalls = () => {
               onChange={handleInputChange}
               rows={3}
               className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-surface text-text"
-              placeholder="Mandap description..."
+              placeholder="Katha Hall description..."
               required
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-text mb-2">Mandap Type</label>
-            <select
-              name="type"
-              value={formData.type}
-              onChange={handleInputChange}
-              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-surface text-text"
-              required
-            >
-              <option value="">Select Type</option>
-              <option value="Banquet">Banquet Hall</option>
-              <option value="Wedding">Wedding Hall</option>
-              <option value="Conference">Conference Hall</option>
-              <option value="Party">Party Hall</option>
-            </select>
+            <label className="block text-sm font-medium text-text mb-2">
+              Hall Type
+            </label>
+            <input
+              type="text"
+              value="Katha Hall"
+              readOnly
+              className="w-full px-3 py-2 border border-border rounded-lg bg-surface-alt text-text"
+            />
           </div>
 
           <Input
@@ -319,6 +419,17 @@ const AdminHalls = () => {
             onChange={handleInputChange}
             required
             placeholder="e.g., 200"
+          />
+
+          <Input
+            label="Total Hall Units"
+            name="totalUnits"
+            type="number"
+            min="1"
+            value={formData.totalUnits}
+            onChange={handleInputChange}
+            required
+            placeholder="e.g., 1"
           />
 
           <Input
@@ -339,7 +450,8 @@ const AdminHalls = () => {
             min="0"
             value={formData.priceMorning}
             onChange={handleInputChange}
-            placeholder="e.g., 10000 (optional)"
+            required
+            placeholder="e.g., 10000"
           />
 
           <Input
@@ -349,7 +461,8 @@ const AdminHalls = () => {
             min="0"
             value={formData.priceEvening}
             onChange={handleInputChange}
-            placeholder="e.g., 15000 (optional)"
+            required
+            placeholder="e.g., 15000"
           />
 
           <div>
@@ -364,6 +477,47 @@ const AdminHalls = () => {
               className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-surface text-text"
               placeholder="e.g., WiFi, AC, Stage, Sound System"
             />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-text mb-2">
+              Hall Images * ({uploadedImages.length} uploaded)
+            </label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={handleImageUpload}
+              disabled={isUploading}
+              className="w-full text-sm text-text file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-primary file:text-primary-fg file:cursor-pointer disabled:opacity-50"
+            />
+            <p className="text-xs text-muted mt-2">
+              Upload at least one image. Maximum 5MB per image.
+            </p>
+            {isUploading && (
+              <p className="text-sm text-primary mt-2">Uploading images...</p>
+            )}
+            {uploadedImages.length > 0 && (
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {uploadedImages.map((image) => (
+                  <div key={image.publicId} className="relative">
+                    <img
+                      src={image.url}
+                      alt="Katha Hall preview"
+                      className="w-full h-24 object-cover rounded-lg"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImage(image.publicId)}
+                      className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
+                      aria-label="Remove hall image"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center">
@@ -384,9 +538,11 @@ const AdminHalls = () => {
             <button
               type="submit"
               className="flex-1 px-4 py-2 bg-primary text-primary-fg rounded-lg font-medium hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={createHallMutation.isPending}
+              disabled={createHallMutation.isPending || isUploading}
             >
-              {createHallMutation.isPending ? 'Creating...' : 'Create Mandap'}
+              {createHallMutation.isPending
+                ? "Creating..."
+                : "Create Katha Hall"}
             </button>
             <Button
               type="button"
@@ -404,16 +560,14 @@ const AdminHalls = () => {
       <Modal
         isOpen={isEditModalOpen}
         onClose={() => setIsEditModalOpen(false)}
-        title="Edit Mandap"
+        title="Edit Katha Hall"
         size="lg"
       >
         <form onSubmit={handleUpdate} className="space-y-4">
-          {formError && (
-            <Alert variant="danger">{formError}</Alert>
-          )}
+          {formError && <Alert variant="danger">{formError}</Alert>}
 
           <Input
-            label="Mandap Name"
+            label="Katha Hall Name"
             name="name"
             value={formData.name}
             onChange={handleInputChange}
@@ -431,26 +585,21 @@ const AdminHalls = () => {
               onChange={handleInputChange}
               rows={3}
               className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-surface text-text"
-              placeholder="Mandap description..."
+              placeholder="Katha Hall description..."
               required
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-text mb-2">Mandap Type</label>
-            <select
-              name="type"
-              value={formData.type}
-              onChange={handleInputChange}
-              className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-surface text-text"
-              required
-            >
-              <option value="">Select Type</option>
-              <option value="Banquet">Banquet Hall</option>
-              <option value="Wedding">Wedding Hall</option>
-              <option value="Conference">Conference Hall</option>
-              <option value="Party">Party Hall</option>
-            </select>
+            <label className="block text-sm font-medium text-text mb-2">
+              Hall Type
+            </label>
+            <input
+              type="text"
+              value="Katha Hall"
+              readOnly
+              className="w-full px-3 py-2 border border-border rounded-lg bg-surface-alt text-text"
+            />
           </div>
 
           <Input
@@ -462,6 +611,17 @@ const AdminHalls = () => {
             onChange={handleInputChange}
             required
             placeholder="e.g., 200"
+          />
+
+          <Input
+            label="Total Hall Units"
+            name="totalUnits"
+            type="number"
+            min="1"
+            value={formData.totalUnits}
+            onChange={handleInputChange}
+            required
+            placeholder="e.g., 1"
           />
 
           <Input
@@ -482,7 +642,8 @@ const AdminHalls = () => {
             min="0"
             value={formData.priceMorning}
             onChange={handleInputChange}
-            placeholder="e.g., 10000 (optional)"
+            required
+            placeholder="e.g., 10000"
           />
 
           <Input
@@ -492,7 +653,8 @@ const AdminHalls = () => {
             min="0"
             value={formData.priceEvening}
             onChange={handleInputChange}
-            placeholder="e.g., 15000 (optional)"
+            required
+            placeholder="e.g., 15000"
           />
 
           <div>
@@ -507,6 +669,47 @@ const AdminHalls = () => {
               className="w-full px-3 py-2 border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary bg-surface text-text"
               placeholder="e.g., WiFi, AC, Stage, Sound System"
             />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium text-text mb-2">
+              Hall Images * ({uploadedImages.length} uploaded)
+            </label>
+            <input
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              multiple
+              onChange={handleImageUpload}
+              disabled={isUploading}
+              className="w-full text-sm text-text file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:bg-primary file:text-primary-fg file:cursor-pointer disabled:opacity-50"
+            />
+            <p className="text-xs text-muted mt-2">
+              Upload at least one image. Maximum 5MB per image.
+            </p>
+            {isUploading && (
+              <p className="text-sm text-primary mt-2">Uploading images...</p>
+            )}
+            {uploadedImages.length > 0 && (
+              <div className="mt-3 grid grid-cols-3 gap-2">
+                {uploadedImages.map((image) => (
+                  <div key={image.publicId} className="relative">
+                    <img
+                      src={image.url}
+                      alt="Katha Hall preview"
+                      className="w-full h-24 object-cover rounded-lg"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => handleRemoveImage(image.publicId)}
+                      className="absolute top-1 right-1 bg-red-500 text-white rounded-full w-6 h-6 flex items-center justify-center text-xs hover:bg-red-600"
+                      aria-label="Remove hall image"
+                    >
+                      ×
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex items-center">
@@ -527,9 +730,11 @@ const AdminHalls = () => {
             <button
               type="submit"
               className="flex-1 px-4 py-2 bg-primary text-primary-fg rounded-lg font-medium hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-              disabled={updateHallMutation.isPending}
+              disabled={updateHallMutation.isPending || isUploading}
             >
-              {updateHallMutation.isPending ? 'Updating...' : 'Update Mandap'}
+              {updateHallMutation.isPending
+                ? "Updating..."
+                : "Update Katha Hall"}
             </button>
             <Button
               type="button"
@@ -543,7 +748,7 @@ const AdminHalls = () => {
         </form>
       </Modal>
     </>
-  )
-}
+  );
+};
 
-export default AdminHalls
+export default AdminHalls;

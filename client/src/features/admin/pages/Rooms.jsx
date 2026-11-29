@@ -1,151 +1,164 @@
-import React, { useState } from 'react'
-import { Helmet } from 'react-helmet-async'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { adminRoomsApi, adminUploadsApi } from '../api'
-import Card from '../../../components/ui/Card'
-import Button from '../../../components/ui/Button'
-import Input from '../../../components/ui/Input'
-import Modal from '../../../components/ui/Modal'
-import Skeleton from '../../../components/ui/Skeleton'
-import Alert from '../../../components/ui/Alert'
+import React, { useState } from "react";
+import { Helmet } from "react-helmet-async";
+import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { adminRoomsApi, adminUploadsApi } from "../api";
+import Card from "../../../components/ui/Card";
+import Button from "../../../components/ui/Button";
+import Input from "../../../components/ui/Input";
+import Modal from "../../../components/ui/Modal";
+import Skeleton from "../../../components/ui/Skeleton";
+import Alert from "../../../components/ui/Alert";
 
 const AdminRooms = () => {
-  const [isAddModalOpen, setIsAddModalOpen] = useState(false)
-  const [isEditModalOpen, setIsEditModalOpen] = useState(false)
-  const [editingRoom, setEditingRoom] = useState(null)
+  const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isEditModalOpen, setIsEditModalOpen] = useState(false);
+  const [editingRoom, setEditingRoom] = useState(null);
   const [formData, setFormData] = useState({
-    name: '',
-    description: '',
-    type: '',
-    price: '',
-    maxGuests: '',
-    totalUnits: '',
-    amenities: '',
+    name: "",
+    description: "",
+    type: "",
+    price: "",
+    maxGuests: "",
+    totalUnits: "",
+    amenities: "",
     isActive: true,
-  })
-  const [formError, setFormError] = useState('')
-  const [uploadedImages, setUploadedImages] = useState([])
-  const [isUploading, setIsUploading] = useState(false)
-  
-  const queryClient = useQueryClient()
-  
+  });
+  const [formError, setFormError] = useState("");
+  const [uploadedImages, setUploadedImages] = useState([]);
+  const [isUploading, setIsUploading] = useState(false);
+
+  const queryClient = useQueryClient();
+
   const { data: roomsData, isLoading } = useQuery({
-    queryKey: ['adminRooms'],
+    queryKey: ["adminRooms"],
     queryFn: () => adminRoomsApi.getAll(),
-  })
+  });
 
   const createRoomMutation = useMutation({
     mutationFn: (data) => adminRoomsApi.create(data),
     onSuccess: () => {
-      queryClient.invalidateQueries(['adminRooms'])
-      setIsAddModalOpen(false)
+      queryClient.invalidateQueries(["adminRooms"]);
+      setIsAddModalOpen(false);
       setFormData({
-        name: '',
-        description: '',
-        type: '',
-        price: '',
-        maxGuests: '',
-        totalUnits: '',
-        amenities: '',
+        name: "",
+        description: "",
+        type: "",
+        price: "",
+        maxGuests: "",
+        totalUnits: "",
+        amenities: "",
         isActive: true,
-      })
-      setUploadedImages([])
-      setFormError('')
+      });
+      setUploadedImages([]);
+      setFormError("");
     },
     onError: (error) => {
-      console.error('Create room error:', error)
-      setFormError(error.message || 'Failed to create room')
+      console.error("Create room error:", error);
+      setFormError(error.message || "Failed to create room");
     },
-  })
+  });
 
   const deleteRoomMutation = useMutation({
     mutationFn: (id) => adminRoomsApi.delete(id),
     onSuccess: () => {
-      queryClient.invalidateQueries(['adminRooms'])
+      queryClient.invalidateQueries(["adminRooms"]);
     },
     onError: (error) => {
-      alert(error.message || 'Failed to delete room')
+      alert(error.message || "Failed to delete room");
     },
-  })
+  });
 
   const updateRoomMutation = useMutation({
     mutationFn: ({ id, data }) => adminRoomsApi.update(id, data),
     onSuccess: () => {
-      queryClient.invalidateQueries(['adminRooms'])
-      setIsEditModalOpen(false)
-      setEditingRoom(null)
+      queryClient.invalidateQueries(["adminRooms"]);
+      setIsEditModalOpen(false);
+      setEditingRoom(null);
       setFormData({
-        name: '',
-        description: '',
-        type: '',
-        price: '',
-        maxGuests: '',
-        totalUnits: '',
-        amenities: '',
+        name: "",
+        description: "",
+        type: "",
+        price: "",
+        maxGuests: "",
+        totalUnits: "",
+        amenities: "",
         isActive: true,
-      })
-      setUploadedImages([])
-      setFormError('')
+      });
+      setUploadedImages([]);
+      setFormError("");
     },
     onError: (error) => {
-      setFormError(error.message || 'Failed to update room')
+      setFormError(error.message || "Failed to update room");
     },
-  })
+  });
 
   const handleInputChange = (e) => {
-    const { name, value, type } = e.target
+    const { name, value, type } = e.target;
     setFormData({
       ...formData,
-      [name]: type === 'checkbox' ? e.target.checked : value,
-    })
-  }
+      [name]: type === "checkbox" ? e.target.checked : value,
+    });
+  };
 
   const handleImageUpload = async (e) => {
-    const file = e.target.files[0]
-    if (!file) return
+    const file = e.target.files[0];
+    if (!file) return;
+
+    console.log("Image selected:", file.name, file.type, file.size);
 
     // Validate file size (max 5MB)
-    const maxSize = 5 * 1024 * 1024 // 5MB
+    const maxSize = 5 * 1024 * 1024; // 5MB
     if (file.size > maxSize) {
-      setFormError('File size must be less than 5MB')
-      e.target.value = '' // Reset file input
-      return
+      setFormError("File size must be less than 5MB");
+      e.target.value = ""; // Reset file input
+      return;
     }
 
-    setIsUploading(true)
-    setFormError('')
+    setIsUploading(true);
+    setFormError("");
 
     try {
       // Create FormData and append the file
-      const formData = new FormData()
-      formData.append('image', file)
-      formData.append('folder', 'rooms')
+      const formData = new FormData();
+      formData.append("image", file);
+      formData.append("folder", "rooms");
 
-      console.log('Uploading image, file size:', file.size, 'bytes')
+      console.log("Uploading image, file size:", file.size, "bytes");
 
-      const result = await adminUploadsApi.uploadImageFormData(formData)
-      console.log('Upload result:', result)
+      const result = await adminUploadsApi.uploadImageFormData(formData);
+      console.log("Upload result:", result);
 
-      setUploadedImages([...uploadedImages, {
-        publicId: result.data.publicId,
-        url: result.data.url
-      }])
-      setIsUploading(false)
-      e.target.value = '' // Reset file input
+      if (result && result.data) {
+        setUploadedImages([
+          ...uploadedImages,
+          {
+            publicId: result.data.publicId,
+            url: result.data.url,
+          },
+        ]);
+        console.log("Uploaded images:", uploadedImages.length + 1);
+      } else {
+        throw new Error("Invalid upload response");
+      }
+
+      setIsUploading(false);
+      e.target.value = ""; // Reset file input
     } catch (error) {
-      console.error('Image upload error:', error)
-      setFormError(error.message || 'Failed to upload image')
-      setIsUploading(false)
-      e.target.value = '' // Reset file input
+      console.error("Image upload error:", error);
+      setFormError(error.message || "Failed to upload image");
+      setIsUploading(false);
+      e.target.value = ""; // Reset file input
     }
-  }
+  };
 
   const handleRemoveImage = (publicId) => {
-    setUploadedImages(uploadedImages.filter(img => img.publicId !== publicId))
-  }
+    setUploadedImages(
+      uploadedImages.filter((img) => img.publicId !== publicId),
+    );
+  };
 
   const handleEdit = (room) => {
-    setEditingRoom(room)
+    setEditingRoom(room);
     setFormData({
       name: room.name,
       description: room.description,
@@ -153,41 +166,47 @@ const AdminRooms = () => {
       price: room.price,
       maxGuests: room.maxGuests,
       totalUnits: room.totalUnits,
-      amenities: room.amenities.join(', '),
+      amenities: room.amenities.join(", "),
       isActive: room.isActive,
-    })
-    setUploadedImages(room.images || [])
-    setIsEditModalOpen(true)
-    setFormError('')
-  }
+    });
+    setUploadedImages(room.images || []);
+    setIsEditModalOpen(true);
+    setFormError("");
+  };
 
   const handleUpdate = (e) => {
-    e.preventDefault()
-    console.log('Update form submitted')
-    console.log('FormData:', formData)
-    console.log('Editing room:', editingRoom)
-    setFormError('')
+    e.preventDefault();
+    console.log("Update form submitted");
+    console.log("FormData:", formData);
+    console.log("Editing room:", editingRoom);
+    setFormError("");
 
     // Validate required fields
-    if (!formData.name || !formData.description || !formData.type ||
-        !formData.price || !formData.maxGuests || !formData.totalUnits) {
-      setFormError('Please fill in all required fields')
-      console.log('Validation failed')
-      return
+    if (
+      !formData.name ||
+      !formData.description ||
+      !formData.type ||
+      !formData.price ||
+      !formData.maxGuests ||
+      !formData.totalUnits
+    ) {
+      setFormError("Please fill in all required fields");
+      console.log("Validation failed");
+      return;
     }
 
     // Validate images
     if (uploadedImages.length === 0) {
       // setFormError('Please upload at least one image')
-      console.log('Image validation failed')
+      console.log("Image validation failed");
       // return
     }
 
     // Convert amenities string to array
     const amenitiesArray = formData.amenities
-      .split(',')
-      .map(a => a.trim())
-      .filter(a => a.length > 0)
+      .split(",")
+      .map((a) => a.trim())
+      .filter((a) => a.length > 0);
 
     // Convert numeric fields
     const dataToSubmit = {
@@ -197,40 +216,46 @@ const AdminRooms = () => {
       totalUnits: parseInt(formData.totalUnits),
       amenities: amenitiesArray,
       images: uploadedImages,
-    }
+    };
 
-    console.log('Submitting update with data:', dataToSubmit)
+    console.log("Submitting update with data:", dataToSubmit);
     updateRoomMutation.mutate({
       id: editingRoom._id,
-      data: dataToSubmit
-    })
-  }
+      data: dataToSubmit,
+    });
+  };
 
   const handleSubmit = (e) => {
-    e.preventDefault()
-    console.log('Form submitted with data:', formData)
-    setFormError('')
+    e.preventDefault();
+    console.log("Form submitted with data:", formData);
+    setFormError("");
 
     // Validate required fields
-    if (!formData.name || !formData.description || !formData.type ||
-        !formData.price || !formData.maxGuests || !formData.totalUnits) {
-      setFormError('Please fill in all required fields')
-      console.log('Validation failed')
-      return
+    if (
+      !formData.name ||
+      !formData.description ||
+      !formData.type ||
+      !formData.price ||
+      !formData.maxGuests ||
+      !formData.totalUnits
+    ) {
+      setFormError("Please fill in all required fields");
+      console.log("Validation failed");
+      return;
     }
 
     // Validate images
     if (uploadedImages.length === 0) {
       // setFormError('Please upload at least one image')
-      console.log('Image validation failed')
+      console.log("Image validation failed");
       // return
     }
 
     // Convert amenities string to array
     const amenitiesArray = formData.amenities
-      .split(',')
-      .map(a => a.trim())
-      .filter(a => a.length > 0)
+      .split(",")
+      .map((a) => a.trim())
+      .filter((a) => a.length > 0);
 
     const roomData = {
       ...formData,
@@ -239,19 +264,19 @@ const AdminRooms = () => {
       totalUnits: parseInt(formData.totalUnits),
       amenities: amenitiesArray,
       images: uploadedImages,
-    }
+    };
 
-    console.log('Creating room with data:', roomData)
-    createRoomMutation.mutate(roomData)
-  }
+    console.log("Creating room with data:", roomData);
+    createRoomMutation.mutate(roomData);
+  };
 
   const roomTypeOptions = [
-    { value: '', label: 'Select Room Type' },
-    { value: 'AC', label: 'AC' },
-    { value: 'Non-AC', label: 'Non-AC' },
-    { value: 'Family', label: 'Family' },
-    { value: 'Dormitory', label: 'Dormitory' },
-  ]
+    { value: "", label: "Select Room Type" },
+    { value: "Double Bed AC", label: "Double Bed AC" },
+    { value: "Double Bed Non-AC", label: "Double Bed Non-AC" },
+    { value: "Four Bed AC", label: "Four Bed AC" },
+    { value: "Four Bed Non-AC", label: "Four Bed Non-AC" },
+  ];
 
   return (
     <>
@@ -260,7 +285,9 @@ const AdminRooms = () => {
       </Helmet>
       <div className="p-8">
         <div className="flex items-center justify-between mb-8">
-          <h1 className="font-display text-3xl font-bold text-text">Room Management</h1>
+          <h1 className="font-display text-3xl font-bold text-text">
+            Room Management
+          </h1>
           <Button onClick={() => setIsAddModalOpen(true)}>Add Room</Button>
         </div>
 
@@ -281,44 +308,70 @@ const AdminRooms = () => {
                 <table className="w-full">
                   <thead>
                     <tr className="border-b border-border">
-                      <th className="text-left py-3 px-4 text-sm font-medium text-text">Name</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-text">Type</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-text">Price</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-text">Max Guests</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-text">Status</th>
-                      <th className="text-left py-3 px-4 text-sm font-medium text-text">Actions</th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-text">
+                        Name
+                      </th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-text">
+                        Type
+                      </th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-text">
+                        Price
+                      </th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-text">
+                        Max Guests
+                      </th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-text">
+                        Status
+                      </th>
+                      <th className="text-left py-3 px-4 text-sm font-medium text-text">
+                        Actions
+                      </th>
                     </tr>
                   </thead>
                   <tbody>
                     {roomsData?.data?.rooms?.map((room) => (
                       <tr key={room._id} className="border-b border-border">
-                        <td className="py-3 px-4 text-sm text-text">{room.name}</td>
-                        <td className="py-3 px-4 text-sm text-text">{room.type}</td>
-                        <td className="py-3 px-4 text-sm text-text">₹{room.price}</td>
-                        <td className="py-3 px-4 text-sm text-text">{room.maxGuests}</td>
                         <td className="py-3 px-4 text-sm text-text">
-                          {room.isActive ? 'Active' : 'Inactive'}
+                          {room.name}
+                        </td>
+                        <td className="py-3 px-4 text-sm text-text">
+                          {room.type}
+                        </td>
+                        <td className="py-3 px-4 text-sm text-text">
+                          ₹{room.price}
+                        </td>
+                        <td className="py-3 px-4 text-sm text-text">
+                          {room.maxGuests}
+                        </td>
+                        <td className="py-3 px-4 text-sm text-text">
+                          {room.isActive ? "Active" : "Inactive"}
                         </td>
                         <td className="py-3 px-4">
                           <div className="flex gap-2">
-                            <Button 
-                              size="sm" 
+                            <Button
+                              size="sm"
                               variant="secondary"
                               onClick={() => handleEdit(room)}
                             >
                               Edit
                             </Button>
-                            <Button 
-                              size="sm" 
+                            <Button
+                              size="sm"
                               variant="danger"
                               onClick={() => {
-                                if (window.confirm('Are you sure you want to delete this room?')) {
-                                  deleteRoomMutation.mutate(room._id)
+                                if (
+                                  window.confirm(
+                                    "Are you sure you want to delete this room?",
+                                  )
+                                ) {
+                                  deleteRoomMutation.mutate(room._id);
                                 }
                               }}
                               disabled={deleteRoomMutation.isPending}
                             >
-                              {deleteRoomMutation.isPending ? 'Deleting...' : 'Delete'}
+                              {deleteRoomMutation.isPending
+                                ? "Deleting..."
+                                : "Delete"}
                             </Button>
                           </div>
                         </td>
@@ -340,9 +393,7 @@ const AdminRooms = () => {
         size="lg"
       >
         <form onSubmit={handleSubmit} className="space-y-4">
-          {formError && (
-            <Alert variant="danger">{formError}</Alert>
-          )}
+          {formError && <Alert variant="danger">{formError}</Alert>}
 
           <Input
             label="Room Name"
@@ -437,7 +488,10 @@ const AdminRooms = () => {
 
           <div>
             <label className="block text-sm font-medium text-text mb-2">
-              Room Images *
+              Room Images *{" "}
+              <span className="text-muted text-xs">
+                ({uploadedImages.length} uploaded)
+              </span>
             </label>
             <div className="border-2 border-dashed border-border rounded-lg p-4">
               <input
@@ -472,6 +526,11 @@ const AdminRooms = () => {
                 ))}
               </div>
             )}
+            {uploadedImages.length === 0 && (
+              <p className="text-xs text-red-500 mt-2">
+                At least one image is required
+              </p>
+            )}
           </div>
 
           <div className="flex items-center">
@@ -494,7 +553,7 @@ const AdminRooms = () => {
               className="flex-1 px-4 py-2 bg-primary text-primary-fg rounded-lg font-medium hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={createRoomMutation.isPending}
             >
-              {createRoomMutation.isPending ? 'Creating...' : 'Create Room'}
+              {createRoomMutation.isPending ? "Creating..." : "Create Room"}
             </button>
             <Button
               type="button"
@@ -516,9 +575,7 @@ const AdminRooms = () => {
         size="lg"
       >
         <form onSubmit={handleUpdate} className="space-y-4">
-          {formError && (
-            <Alert variant="danger">{formError}</Alert>
-          )}
+          {formError && <Alert variant="danger">{formError}</Alert>}
 
           <Input
             label="Room Name"
@@ -545,7 +602,9 @@ const AdminRooms = () => {
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-text mb-2">Room Type</label>
+            <label className="block text-sm font-medium text-text mb-2">
+              Room Type
+            </label>
             <select
               name="type"
               value={formData.type}
@@ -554,10 +613,11 @@ const AdminRooms = () => {
               required
             >
               <option value="">Select Type</option>
-              <option value="AC">AC</option>
-              <option value="Non-AC">Non-AC</option>
-              <option value="Family">Family</option>
-              <option value="Dormitory">Dormitory</option>
+              {roomTypeOptions.slice(1).map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
             </select>
           </div>
 
@@ -610,7 +670,10 @@ const AdminRooms = () => {
 
           <div>
             <label className="block text-sm font-medium text-text mb-2">
-              Room Images
+              Room Images{" "}
+              <span className="text-muted text-xs">
+                ({uploadedImages.length} uploaded)
+              </span>
             </label>
             <div className="border-2 border-dashed border-border rounded-lg p-4">
               <input
@@ -645,6 +708,11 @@ const AdminRooms = () => {
                 ))}
               </div>
             )}
+            {uploadedImages.length === 0 && (
+              <p className="text-xs text-red-500 mt-2">
+                At least one image is required
+              </p>
+            )}
           </div>
 
           <div className="flex items-center">
@@ -667,7 +735,7 @@ const AdminRooms = () => {
               className="flex-1 px-4 py-2 bg-primary text-primary-fg rounded-lg font-medium hover:bg-primary-hover transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
               disabled={updateRoomMutation.isPending}
             >
-              {updateRoomMutation.isPending ? 'Updating...' : 'Update Room'}
+              {updateRoomMutation.isPending ? "Updating..." : "Update Room"}
             </button>
             <Button
               type="button"
@@ -681,7 +749,7 @@ const AdminRooms = () => {
         </form>
       </Modal>
     </>
-  )
-}
+  );
+};
 
-export default AdminRooms
+export default AdminRooms;

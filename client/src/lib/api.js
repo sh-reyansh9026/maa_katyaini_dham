@@ -10,7 +10,7 @@ class ApiClient {
 
   async request(endpoint, options = {}) {
     const url = `${this.baseUrl}/api${endpoint}`
-    
+
     // Try to get Clerk token from window
     let token = null
     try {
@@ -21,11 +21,17 @@ class ApiClient {
       console.log('Could not get Clerk token:', e)
     }
 
+    // Start with default headers, but don't set Content-Type if FormData
     const headers = {
-      'Content-Type': 'application/json',
       ...options.headers,
     }
 
+    // Only set Content-Type for non-FormData requests
+    if (!(options.body instanceof FormData)) {
+      headers['Content-Type'] = 'application/json'
+    }
+
+    // Always add Authorization header if token exists
     if (token) {
       headers['Authorization'] = `Bearer ${token}`
     }
@@ -60,23 +66,10 @@ class ApiClient {
   }
 
   post(endpoint, data, options = {}) {
-    const headers = {
-      'Content-Type': 'application/json',
-      ...options.headers,
-    }
-
     const config = {
       ...options,
       method: 'POST',
-      headers,
-    }
-
-    // If data is FormData, let the browser set the Content-Type
-    if (data instanceof FormData) {
-      delete headers['Content-Type']
-      config.body = data
-    } else {
-      config.body = JSON.stringify(data)
+      body: data instanceof FormData ? data : JSON.stringify(data),
     }
 
     return this.request(endpoint, config)
