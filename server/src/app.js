@@ -15,6 +15,7 @@ import apiRoutes from "./modules/index.js";
 import { authenticate, requireAdmin } from "./middlewares/auth.js";
 import { asyncHandler } from "./utils/asyncHandler.js";
 import { uploadImageController } from "./modules/uploads/controller.js";
+import { getAllowedOrigins } from "./config/corsOrigins.js";
 
 const app = express();
 
@@ -25,10 +26,7 @@ app.set("trust proxy", 1);
 app.use(helmet());
 app.use(
   cors({
-    origin: process.env.CORS_ORIGIN || [
-      "http://localhost:3000",
-      "http://localhost:3001",
-    ],
+    origin: getAllowedOrigins(),
     credentials: true,
   }),
 );
